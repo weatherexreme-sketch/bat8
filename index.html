@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" id="meta-theme-color" content="#f2f2f7" />
+  <title>Benton Area Transit</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.jpg" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background-color: #f2f2f7;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+      overflow: hidden;
+      color: #1c1c1e;
+    }
+
+    html.ticket-mode,
+    body.ticket-mode {
+      background-color: #000000;
+    }
+
+    /* App Container */
+    .app-shell {
+      position: relative;
+      height: 100dvh;
+      width: 100%;
+      margin: 0 auto;
+      background-color: #f2f2f7;
+      overflow: hidden;
+    }
+
+    @media (min-width: 500px) {
+      .app-shell {
+        max-width: 430px;
+      }
+    }
+
+    /* ==================== SCREEN 1: MY PASSES ==================== */
+    .screen-home {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background-color: #f2f2f7;
+      padding: max(env(safe-area-inset-top), 14px) 18px max(env(safe-area-inset-bottom), 22px) 18px;
+      z-index: 1;
+      border-radius: 0;
+      overflow: hidden;
+      transform: translate3d(0, 0, 0) scale(1);
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+    }
+
+    .screen-home.pushed-back {
+      transform: translate3d(0, 0, 0) scale(0.945);
+      opacity: 0.86;
+      border-radius: 16px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      margin-bottom: 14px;
+    }
+
+    .circle-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background-color: #ffffff;
+      border: none;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #1c1c1e;
+      position: relative;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+
+    .circle-btn:active {
+      transform: scale(0.94);
+      opacity: 0.85;
+    }
+
+    .circle-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+
+    .cart-badge {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 9px;
+      background-color: #166d52;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cart-badge.visible {
+      display: flex;
+    }
+
+    .page-title {
+      font-size: 32px;
+      font-weight: 700;
+      color: #000000;
+      letter-spacing: -0.6px;
+      line-height: 1.15;
+      margin-bottom: 16px;
+    }
+
+    .home-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 16px;
+    }
+
+    /* Empty State Illustration */
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: 26px;
+    }
+
+    .empty-state svg {
+      width: 100%;
+      max-width: 330px;
+      height: auto;
+      display: block;
+    }
+
+    /* Purchased Passes List */
+    .passes-list {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .passes-list.has-passes {
+      display: flex;
+    }
+
+    .pass-card {
+      background-color: #ffffff;
+      border-radius: 18px;
+      padding: 16px 18px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .pass-card:active {
+      transform: scale(0.985);
+    }
+
+    .pass-card-logo {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      background-color: #f7f8fa;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      flex-shrink: 0;
+    }
+
+    .pass-card-logo svg {
+      width: 100%;
+      height: auto;
+    }
+
+    .pass-card-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .pass-card-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1c1c1e;
+      line-height: 1.25;
+      letter-spacing: -0.2px;
+    }
+
+    .pass-card-sub {
+      font-size: 13px;
+      color: #6e6e73;
+      margin-top: 3px;
+    }
+
+    .pass-card-pill {
+      display: inline-block;
+      margin-top: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #166d52;
+      background-color: #e6f4ef;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .pass-card-chevron {
+      color: #c7c7cc;
+      flex-shrink: 0;
+    }
+
+    /* Primary Green Button */
+    .primary-green-btn {
+      width: 100%;
+      height: 50px;
+      border: none;
+      border-radius: 12px;
+      background-color: #166d52;
+      color: #ffffff;
+      font-size: 16.5px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.12s ease, transform 0.12s ease;
+      flex-shrink: 0;
+    }
+
+    .primary-green-btn:active {
+      opacity: 0.88;
+      transform: scale(0.99);
+    }
+
+    /* ==================== BUY PASSES MODAL SHEET ==================== */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.32);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      padding-top: max(env(safe-area-inset-top), 14px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.46s;
+      will-change: opacity;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+    }
+
+    .buy-sheet {
+      position: relative;
+      flex: 1;
+      background-color: #f2f2f7;
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      overflow: hidden;
+      transform: translate3d(0, 100%, 0);
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+    }
+
+    .modal-backdrop.open .buy-sheet {
+      transform: translate3d(0, 0, 0);
+    }
+
+    .buy-view {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background-color: #f2f2f7;
+      padding: 16px 18px max(env(safe-area-inset-bottom), 20px) 18px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      will-change: transform, opacity;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.44s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.44s;
+    }
+
+    /* Main Buy view */
+    #buy-main-view {
+      z-index: 1;
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #buy-main-view.pushed-left {
+      transform: translate3d(-24%, 0, 0);
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    /* Secondary sub-views (Agencies & City/Zone Picker) slide in from right */
+    #buy-agencies-view,
+    #buy-picker-view {
+      z-index: 2;
+      transform: translate3d(100%, 0, 0);
+      opacity: 1;
+      visibility: hidden;
+      pointer-events: none;
+      box-shadow: -10px 0 28px rgba(0, 0, 0, 0.09);
+    }
+
+    #buy-agencies-view.active,
+    #buy-picker-view.active {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.44s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+    }
+
+    /* Agency Card (clickable button) */
+    .agency-card {
+      width: 100%;
+      border: none;
+      text-align: left;
+      background-color: #ffffff;
+      border-radius: 20px;
+      padding: 18px 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+
+    .agency-card:active {
+      background-color: #e9e9ee;
+    }
+
+    .agency-logo-wrap {
+      width: 58px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .agency-logo-wrap svg {
+      width: 86%;
+      height: auto;
+    }
+
+    .agency-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .agency-name {
+      font-size: 18.5px;
+      font-weight: 400;
+      color: #1c1c1e;
+      letter-spacing: -0.2px;
+    }
+
+    .agency-location {
+      font-size: 15px;
+      color: #8e8e93;
+      margin-top: 3px;
+    }
+
+    .chevron-right {
+      color: #b5b5ba;
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    /* Origin / Destination Selector Rows */
+    .selector-pill {
+      background-color: #ffffff;
+      border-radius: 22px;
+      padding: 15px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+      border: none;
+      width: 100%;
+      text-align: left;
+      transition: background-color 0.12s ease;
+    }
+
+    .selector-pill:active {
+      background-color: #e9e9ee;
+    }
+
+    .selector-label {
+      font-size: 16.5px;
+      font-weight: 400;
+      color: #1c1c1e;
+    }
+
+    .selector-value-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #8e8e93;
+      font-size: 16px;
+    }
+
+    /* Pass Purchase Card */
+    .purchase-card {
+      background-color: #ffffff;
+      border-radius: 20px;
+      padding: 20px 18px 18px 18px;
+      margin-top: 6px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+    }
+
+    .purchase-title {
+      font-size: 19.5px;
+      font-weight: 400;
+      color: #1c1c1e;
+      line-height: 1.28;
+      letter-spacing: -0.2px;
+    }
+
+    .purchase-desc {
+      font-size: 13.5px;
+      color: #8e8e93;
+      line-height: 1.4;
+      margin-top: 8px;
+    }
+
+    .purchase-price {
+      font-size: 18px;
+      font-weight: 400;
+      color: #1c1c1e;
+      margin-top: 12px;
+      margin-bottom: 16px;
+    }
+
+    .add-to-cart-btn {
+      width: 100%;
+      background: none;
+      border: none;
+      color: #166d52;
+      font-size: 16px;
+      font-weight: 600;
+      padding: 14px 0 4px 0;
+      cursor: pointer;
+    }
+
+    .add-to-cart-btn:active {
+      opacity: 0.65;
+    }
+
+    /* ==================== AVAILABLE AGENCIES VIEW ==================== */
+    .agencies-scroll {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 14px;
+    }
+
+    .section-label {
+      font-size: 16px;
+      font-weight: 500;
+      color: #8e8e93;
+      margin: 8px 0 10px 6px;
+    }
+
+    .agency-list-card {
+      background-color: #ffffff;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+      margin-bottom: 16px;
+    }
+
+    .agency-list-row {
+      width: 100%;
+      background: none;
+      border: none;
+      border-bottom: 1px solid #ececef;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.1s ease;
+    }
+
+    .agency-list-row:last-child {
+      border-bottom: none;
+    }
+
+    .agency-list-row:active {
+      background-color: #f2f2f7;
+    }
+
+    .agency-row-logo {
+      width: 54px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .agency-row-logo svg {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+    }
+
+    .agency-row-title {
+      font-size: 17.5px;
+      font-weight: 500;
+      color: #1c1c1e;
+      line-height: 1.25;
+      letter-spacing: -0.2px;
+    }
+
+    .agency-row-sub {
+      font-size: 14.5px;
+      color: #8e8e93;
+      margin-top: 2px;
+    }
+
+    .search-bar-wrap {
+      background-color: #ffffff;
+      border-radius: 22px;
+      padding: 11px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+      margin-top: 8px;
+      flex-shrink: 0;
+    }
+
+    .search-bar-wrap svg {
+      width: 18px;
+      height: 18px;
+      stroke: #1c1c1e;
+      stroke-width: 2;
+      fill: none;
+      flex-shrink: 0;
+    }
+
+    .search-input {
+      border: none;
+      outline: none;
+      background: none;
+      width: 100%;
+      font-size: 16.5px;
+      color: #1c1c1e;
+      font-family: inherit;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .search-input::placeholder {
+      color: #8e8e93;
+    }
+
+    /* ==================== CITY / ZONE PICKER VIEW ==================== */
+    .picker-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .picker-nav-title {
+      font-size: 16.5px;
+      font-weight: 600;
+      color: #1c1c1e;
+    }
+
+    .picker-subheader {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 4px 12px 4px;
+    }
+
+    .picker-subheader h2 {
+      font-size: 22px;
+      font-weight: 400;
+      color: #1c1c1e;
+      letter-spacing: -0.3px;
+    }
+
+    .picker-subheader svg {
+      width: 18px;
+      height: 18px;
+      stroke: #28659b;
+      stroke-width: 2.2;
+      fill: none;
+    }
+
+    .city-list-card {
+      background-color: #ffffff;
+      border-radius: 20px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      flex: 1;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+    }
+
+    .city-row {
+      width: 100%;
+      background: none;
+      border: none;
+      border-bottom: 1px solid #ececef;
+      padding: 16px 20px;
+      text-align: left;
+      cursor: pointer;
+      display: block;
+      transition: background-color 0.1s ease;
+    }
+
+    .city-row:last-child {
+      border-bottom: none;
+    }
+
+    .city-row:active {
+      background-color: #f2f2f7;
+    }
+
+    .city-name {
+      font-size: 17px;
+      font-weight: 400;
+      color: #1c1c1e;
+      line-height: 1.25;
+    }
+
+    .city-sub {
+      font-size: 13.5px;
+      color: #8e8e93;
+      margin-top: 3px;
+    }
+
+    /* ==================== ORIGINAL TICKET VIEW ==================== */
+    .ticket-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      z-index: 30;
+      background-color: #000000;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.46s;
+      will-change: opacity;
+    }
+
+    .ticket-overlay.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+    }
+
+    .viewport {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      margin: 0 auto;
+      background-color: #000000;
+      padding-top: max(env(safe-area-inset-top), 14px);
+    }
+
+    @media (min-width: 500px) {
+      .viewport {
+        max-width: 430px;
+      }
+    }
+
+    /* Native iOS stacked-sheet card peeking behind the ticket window */
+    .ticket-stack-back {
+      width: calc(100% - 32px);
+      height: 11px;
+      margin: 0 auto;
+      background-color: #d6d6dc;
+      border-top-left-radius: 12px;
+      border-top-right-radius: 12px;
+      flex-shrink: 0;
+      opacity: 0;
+      transform: translate3d(0, 18px, 0) scale(0.95);
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+    }
+
+    .ticket-overlay.open .ticket-stack-back {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    .ticket-sheet {
+      flex: 1;
+      background-color: #ffffff;
+      border-top-left-radius: 14px;
+      border-top-right-radius: 14px;
+      box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.14);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 20px env(safe-area-inset-bottom, 24px) 20px;
+      position: relative;
+      overflow: hidden;
+      transform: translate3d(0, 100%, 0);
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+    }
+
+    .ticket-overlay.open .ticket-sheet {
+      transform: translate3d(0, 0, 0);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      width: 100%;
+    }
+
+    .header-text h1 {
+      font-size: 21px;
+      font-weight: 700;
+      color: #1c1c1e;
+      letter-spacing: -0.3px;
+      line-height: 1.2;
+    }
+
+    .header-text p {
+      font-size: 13.5px;
+      font-weight: 400;
+      color: #5a5a5e;
+      margin-top: 3px;
+      letter-spacing: -0.1px;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      padding: 2px 2px 8px 8px;
+      cursor: pointer;
+      color: #3a3a3c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+
+    .badge-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 220px;
+      max-height: 290px;
+      position: relative;
+    }
+
+    .pulse-ring {
+      position: relative;
+      width: 182px;
+      height: 182px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pulse-halo {
+      position: absolute;
+      width: 144px;
+      height: 144px;
+      border-radius: 50%;
+      border: 4px solid #d4d6d9;
+      pointer-events: none;
+    }
+
+    .pulse-blue {
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background-color: #28659b;
+      box-shadow: inset 0 0 0 2px rgba(20, 62, 102, 0.25);
+      animation: tokenPulse 3.6s ease-in-out infinite;
+      will-change: transform;
+    }
+
+    @keyframes tokenPulse {
+      0%   { transform: scale(0.74); }
+      35%  { transform: scale(0.92); }
+      55%  { transform: scale(1.0);  }
+      72%  { transform: scale(0.84); }
+      86%  { transform: scale(0.98); }
+      100% { transform: scale(0.74); }
+    }
+
+    .logo-circle {
+      position: relative;
+      z-index: 2;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background-color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 12px;
+    }
+
+    .logo-circle img,
+    .logo-circle svg {
+      width: 44%;
+      height: auto;
+      display: block;
+    }
+
+    .clock {
+      text-align: center;
+      font-family: "Helvetica Neue", Helvetica, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      font-size: clamp(44px, 12.2vw, 52px);
+      font-weight: 700;
+      color: #383a3e;
+      letter-spacing: 0.4px;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      transform: scaleY(1.07);
+      transform-origin: center;
+      margin-bottom: 20px;
+    }
+
+    .route-pill {
+      width: 100%;
+      background-color: #000000;
+      color: #ffffff;
+      font-family: "Helvetica Neue", Helvetica, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      border-radius: 999px;
+      padding: 10px 18px;
+      text-align: center;
+      font-size: clamp(44px, 13vw, 54px);
+      font-weight: 400;
+      letter-spacing: 0.8px;
+      line-height: 1.08;
+      white-space: nowrap;
+      margin-bottom: 24px;
+    }
+
+    .details-card {
+      width: 100%;
+      background-color: #ffffff;
+      border-radius: 6px;
+      border: 1px solid #ececec;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      padding: 20px 18px;
+      text-align: left;
+    }
+
+    .ticket-title {
+      font-size: 22.5px;
+      font-weight: 400;
+      color: #383a3e;
+      line-height: 1.25;
+      letter-spacing: -0.2px;
+    }
+
+    .ticket-agency {
+      font-size: 13.5px;
+      font-weight: 400;
+      color: #5c5e62;
+      margin-top: 6px;
+    }
+
+    .ticket-expiry {
+      font-size: 16px;
+      font-weight: 700;
+      color: #4a4c50;
+      margin-top: 26px;
+      letter-spacing: -0.1px;
+    }
+
+    .toast {
+      position: absolute;
+      bottom: 86px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background-color: rgba(28, 28, 30, 0.92);
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <!-- Reusable Agency Logo Symbols -->
+  <svg width="0" height="0" style="position:absolute;visibility:hidden;" aria-hidden="true">
+    <defs>
+      <clipPath id="bat-mid-clip">
+        <circle cx="60" cy="24" r="21.5" />
+      </clipPath>
+
+      <!-- 1. Benton Area Transit -->
+      <symbol id="logo-bat" viewBox="0 0 120 76">
+        <circle cx="23.5" cy="24" r="21.5" fill="#55b1e3" />
+        <circle cx="60" cy="24" r="21.5" fill="#3a729e" />
+        <circle cx="96.5" cy="24" r="21.5" fill="#55b1e3" />
+        <g clip-path="url(#bat-mid-clip)">
+          <circle cx="23.5" cy="24" r="21.5" fill="#174775" />
+          <circle cx="96.5" cy="24" r="21.5" fill="#174775" />
+        </g>
+        <path fill="#ffffff" fill-rule="evenodd" d="M16.2 15.2 h7.6 c3.3 0 5.4 1.6 5.4 4.3 c0 1.7 -0.9 3.0 -2.4 3.6 c2.0 0.6 3.2 2.1 3.2 4.3 c0 3.1 -2.3 5.0 -6.0 5.0 h-7.8 z M21.0 19.0 v3.0 h2.4 c1.1 0 1.7 -0.5 1.7 -1.5 c0 -1.0 -0.6 -1.5 -1.7 -1.5 z M21.0 25.3 v3.3 h2.8 c1.2 0 1.9 -0.6 1.9 -1.65 c0 -1.05 -0.7 -1.65 -1.9 -1.65 z" />
+        <path fill="#ffffff" d="M51.2 32.4 L57.7 15.2 h4.8 L56.0 32.4 z" />
+        <path fill="#ffffff" d="M62.6 21.8 L64.5 16.9 L69.0 32.4 h-4.7 L62.0 24.4 z" />
+        <path fill="#ffffff" d="M89.3 15.2 h14.4 v4.4 h-4.7 v12.8 h-5.0 V19.6 h-4.7 z" />
+        <text x="60" y="59.5" text-anchor="middle" fill="#17426d" font-family="'Avenir Next', 'Montserrat', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="11.6" font-weight="800" letter-spacing="0.8">BENTON AREA</text>
+        <text x="60" y="72.5" text-anchor="middle" fill="#17426d" font-family="'Avenir Next', 'Montserrat', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-size="11.6" font-weight="800" letter-spacing="1.4">TRANSIT</text>
+      </symbol>
+
+      <!-- 2. Lincoln County Transit (Yaquina Bay Bridge Arch Logo) -->
+      <symbol id="logo-lct" viewBox="0 0 120 96">
+        <!-- Outer arch sky -->
+        <path d="M16 58 A44 44 0 0 1 104 58 Z" fill="#cbe5f6" stroke="#2f3b6e" stroke-width="4.5" />
+        <!-- Inner arch accent -->
+        <path d="M23 58 A37 37 0 0 1 97 58" fill="none" stroke="#6ea8d8" stroke-width="2.5" />
+        <!-- Sun glow -->
+        <circle cx="60" cy="40" r="14" fill="#f7e7a8" opacity="0.85" />
+        <!-- Bridge towers -->
+        <rect x="33" y="34" width="6" height="24" fill="#2f3b6e" />
+        <rect x="81" y="34" width="6" height="24" fill="#2f3b6e" />
+        <!-- Main bridge arch -->
+        <path d="M36 56 Q60 22 84 56" fill="none" stroke="#2f3b6e" stroke-width="3.5" />
+        <path d="M18 56 Q27 42 36 56" fill="none" stroke="#2f3b6e" stroke-width="2.5" />
+        <path d="M84 56 Q93 42 102 56" fill="none" stroke="#2f3b6e" stroke-width="2.5" />
+        <!-- Bridge vertical cables -->
+        <line x1="46" y1="44" x2="46" y2="54" stroke="#2f3b6e" stroke-width="1.6" />
+        <line x1="53" y1="40" x2="53" y2="54" stroke="#2f3b6e" stroke-width="1.6" />
+        <line x1="60" y1="39" x2="60" y2="54" stroke="#2f3b6e" stroke-width="1.6" />
+        <line x1="67" y1="40" x2="67" y2="54" stroke="#2f3b6e" stroke-width="1.6" />
+        <line x1="74" y1="44" x2="74" y2="54" stroke="#2f3b6e" stroke-width="1.6" />
+        <!-- Roadway deck -->
+        <rect x="16" y="48" width="88" height="4.5" fill="#d9a441" />
+        <rect x="16" y="52.5" width="88" height="2.5" fill="#2f3b6e" />
+        <!-- Navy banner box -->
+        <rect x="8" y="57" width="104" height="27" rx="3" fill="#2f3b6e" />
+        <line x1="8" y1="58.5" x2="112" y2="58.5" stroke="#d9a441" stroke-width="2" />
+        <text x="60" y="70" text-anchor="middle" fill="#ffffff" font-family="'Avenir Next', -apple-system, Helvetica, Arial, sans-serif" font-size="9.2" font-weight="700" letter-spacing="0.4">LINCOLN COUNTY</text>
+        <text x="60" y="80.5" text-anchor="middle" fill="#ffffff" font-family="'Avenir Next', -apple-system, Helvetica, Arial, sans-serif" font-size="8.6" font-weight="600" letter-spacing="1.2">TRANSIT</text>
+        <!-- Bottom rule -->
+        <line x1="8" y1="88" x2="112" y2="88" stroke="#c8cdd4" stroke-width="1.5" />
+      </symbol>
+
+      <!-- 3. Linn-Benton Loop -->
+      <symbol id="logo-loop" viewBox="0 0 120 96">
+        <path d="M12 42 C12 20 28 8 54 8 L108 8 L104 48 C102 74 84 88 58 88 L8 88 Z" fill="#185a9d" />
+        <path d="M12 42 C12 20 28 8 54 8 L108 8 L104 42 Z" fill="#a81d57" />
+        <text x="60" y="32" text-anchor="middle" fill="#ffffff" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="7.5" font-weight="700" letter-spacing="0.4">LINN-BENTON</text>
+        <text x="58" y="64" text-anchor="middle" fill="#ffffff" font-family="'Avenir Next', -apple-system, Helvetica, Arial, sans-serif" font-size="34" font-weight="800" letter-spacing="-1.5">loop</text>
+      </symbol>
+
+      <!-- 4. Philomath Connection -->
+      <symbol id="logo-philomath" viewBox="0 0 120 44">
+        <rect x="6" y="18" width="108" height="10" rx="5" fill="#f3b61f" />
+        <circle cx="24" cy="22" r="8" fill="#ffffff" stroke="#1c1c1e" stroke-width="2.5" />
+        <circle cx="34" cy="26" r="6" fill="#ffffff" stroke="#1c1c1e" stroke-width="2.2" />
+        <circle cx="29" cy="17" r="5" fill="#f3b61f" stroke="#1c1c1e" stroke-width="2" />
+        <rect x="48" y="21" width="56" height="4" rx="2" fill="#1c1c1e" opacity="0.65" />
+      </symbol>
+
+      <!-- 5. Albany Transit System -->
+      <symbol id="logo-albany" viewBox="0 0 120 84">
+        <path d="M10 64 A50 46 0 0 1 110 64 Z" fill="#2c849e" />
+        <path d="M22 64 A38 34 0 0 1 98 64 Z" fill="#dbeff5" />
+        <!-- Bus front -->
+        <rect x="38" y="30" width="44" height="42" rx="6" fill="#5e87b8" stroke="#1d3b5c" stroke-width="2" />
+        <rect x="43" y="36" width="34" height="16" rx="2" fill="#e6f2fa" />
+        <circle cx="46" cy="61" r="3" fill="#ffffff" />
+        <circle cx="74" cy="61" r="3" fill="#ffffff" />
+        <rect x="53" y="60" width="14" height="3" rx="1.5" fill="#1d3b5c" />
+        <text x="60" y="23" text-anchor="middle" fill="#ffffff" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="8.2" font-weight="800" letter-spacing="0.5">ALBANY TRANSIT</text>
+      </symbol>
+
+      <!-- 6. Linn Shuttle -->
+      <symbol id="logo-linn" viewBox="0 0 120 68">
+        <path d="M8 52 L28 18 L34 22 L20 44 L48 34 L62 42 L110 38" fill="none" stroke="#1b8ab8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+        <rect x="64" y="16" width="42" height="34" rx="4" fill="#6b3d7a" />
+        <rect x="70" y="24" width="30" height="10" rx="2" fill="#d9eef7" />
+        <text x="85" y="22" text-anchor="middle" fill="#ffffff" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="6.5" font-weight="700">LINN</text>
+        <text x="85" y="45" text-anchor="middle" fill="#ffffff" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="6" font-weight="700">SHUTTLE</text>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="app-shell">
+
+    <!-- ==================== SCREEN 1: MY PASSES ==================== -->
+    <section class="screen-home" id="screen-home">
+      <div class="top-bar">
+        <button class="circle-btn" id="btn-refresh" aria-label="Refresh">
+          <svg viewBox="0 0 24 24">
+            <path d="M20 12a8 8 0 1 1-2.34-5.66"></path>
+            <polyline points="20 4 20 10 14 10"></polyline>
+          </svg>
+        </button>
+        <button class="circle-btn" id="btn-profile" aria-label="Account">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="3.6"></circle>
+            <path d="M5 19.5c0-3.2 3.1-5.5 7-5.5s7 2.3 7 5.5"></path>
+          </svg>
+        </button>
+      </div>
+
+      <h1 class="page-title">My Passes</h1>
+
+      <div class="home-content">
+        <!-- Empty State Ticket Illustration -->
+        <div class="empty-state" id="empty-state">
+          <svg viewBox="0 0 360 280" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <line x1="58" y1="96" x2="96" y2="88" stroke="#9aa6b2" stroke-width="1.4" stroke-linecap="round"/>
+            <line x1="65" y1="104" x2="86" y2="100" stroke="#9aa6b2" stroke-width="1.2" stroke-linecap="round"/>
+            <line x1="252" y1="68" x2="310" y2="56" stroke="#9aa6b2" stroke-width="1.4" stroke-linecap="round"/>
+            <line x1="30" y1="194" x2="84" y2="194" stroke="#9aa6b2" stroke-width="1.3" stroke-linecap="round"/>
+            <line x1="76" y1="201" x2="94" y2="201" stroke="#b5bfc9" stroke-width="1.2" stroke-linecap="round"/>
+            <line x1="266" y1="194" x2="316" y2="194" stroke="#9aa6b2" stroke-width="1.3" stroke-linecap="round"/>
+            <line x1="296" y1="176" x2="322" y2="176" stroke="#9aa6b2" stroke-width="1.3" stroke-linecap="round"/>
+
+            <circle cx="195" cy="36" r="2.2" stroke="#9aa6b2" stroke-width="1.2"/>
+            <circle cx="132" cy="56" r="2.2" fill="#4f5d75"/>
+            <circle cx="178" cy="73" r="3" stroke="#4f5d75" stroke-width="1.4"/>
+            <circle cx="228" cy="84" r="2.2" stroke="#9aa6b2" stroke-width="1.2"/>
+            <circle cx="326" cy="96" r="3" stroke="#4f5d75" stroke-width="1.4"/>
+            <circle cx="342" cy="128" r="2" fill="#4f5d75"/>
+            <circle cx="30" cy="125" r="1.8" stroke="#4f5d75" stroke-width="1.2"/>
+            <circle cx="18" cy="168" r="2" fill="#4f5d75"/>
+            <circle cx="36" cy="184" r="2.2" fill="#166d52"/>
+            <circle cx="164" cy="208" r="2.4" stroke="#4f5d75" stroke-width="1.3"/>
+            <circle cx="152" cy="226" r="2" stroke="#4f5d75" stroke-width="1.3"/>
+            <circle cx="212" cy="242" r="2.2" fill="#4f5d75"/>
+            <circle cx="294" cy="218" r="2.2" fill="#4f5d75"/>
+            <circle cx="68" cy="264" r="3.4" fill="#b4bcc6"/>
+            <circle cx="268" cy="146" r="1.8" fill="#166d52"/>
+            <circle cx="122" cy="84" r="1.8" fill="#4f5d75"/>
+
+            <path d="M266 44v6M263 47h6" stroke="#166d52" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M204 38v4M202 40h4" stroke="#166d52" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M224 62v5M221.5 64.5h5" stroke="#4f5d75" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M294 82v4M292 84h4" stroke="#166d52" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M148 76v5M145.5 78.5h5" stroke="#4f5d75" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M96 78v4M94 80h4" stroke="#166d52" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M50 96v5M47.5 98.5h5" stroke="#166d52" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M44 146v5M41.5 148.5h5" stroke="#166d52" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M306 140v5M303.5 142.5h5" stroke="#166d52" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M250 198v6M247 201h6" stroke="#166d52" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M248 232v7M244.5 235.5h7" stroke="#166d52" stroke-width="2" stroke-linecap="round"/>
+            <path d="M200 228v5M197.5 230.5h5" stroke="#166d52" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M142 204v4M140 206h4" stroke="#166d52" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M228 206v4M226 208h4" stroke="#4f5d75" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M114 242v4M112 244h4" stroke="#166d52" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M78 244v5M75.5 246.5h5" stroke="#4f5d75" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M140 264v4M138 266h4" stroke="#166d52" stroke-width="1.4" stroke-linecap="round"/>
+
+            <g transform="rotate(-11 180 140)">
+              <rect x="64" y="100" width="224" height="58" rx="8" fill="#e6eaf0" stroke="#7d8a99" stroke-width="1.4"/>
+              <path d="M64 108a8 8 0 0 1 8-8h154v14H64v-6z" fill="#6aa592"/>
+              <path d="M226 100h54a8 8 0 0 1 8 8v42a8 8 0 0 1-8 8h-54v-58z" fill="#8292a8"/>
+              <rect x="242" y="106" width="26" height="4" rx="2" fill="#e6eaf0"/>
+              <rect x="244" y="118" width="22" height="20" rx="2" fill="#e6eaf0"/>
+              <line x1="88" y1="107" x2="162" y2="107" stroke="#d8eee6" stroke-width="2" stroke-linecap="round"/>
+            </g>
+
+            <g>
+              <path d="M68 122 h152 a7 7 0 0 0 14 0 h50 a8 8 0 0 1 8 8 v44 a8 8 0 0 1-8 8 h-50 a7 7 0 0 0-14 0 h-152 a8 8 0 0 1-8-8 v-44 a8 8 0 0 1 8-8 z"
+                    fill="#f8f9fb" stroke="#4c5a69" stroke-width="1.5"/>
+              <path d="M68 122 h152 a7 7 0 0 0 7 6.5 v7.5 H60 v-6 a8 8 0 0 1 8-8 z" fill="#1b6d52"/>
+              <line x1="78" y1="129" x2="156" y2="129" stroke="#d9f0e7" stroke-width="2" stroke-linecap="round"/>
+              <path d="M227 128.5 a7 7 0 0 0 7-6.5 h50 a8 8 0 0 1 8 8 v44 a8 8 0 0 1-8 8 h-50 a7 7 0 0 0-7-6.5 z" fill="#1d3b5c"/>
+              <path d="M234 122 h50 a8 8 0 0 1 8 8 v6 H227 v-7.5 a7 7 0 0 0 7-6.5 z" fill="#edf1f5"/>
+              <rect x="246" y="127" width="24" height="4" rx="2" fill="#1d3b5c"/>
+              <rect x="248" y="145" width="20" height="20" rx="2" fill="#d7eee4"/>
+              <rect x="247" y="171" width="22" height="4" rx="2" fill="#9aa8b8"/>
+              <g transform="translate(76, 141)">
+                <rect x="2" y="0" width="30" height="31" rx="5" fill="#1d3b5c"/>
+                <rect x="5" y="7" width="24" height="12" rx="2" fill="#cbe3f5"/>
+                <rect x="5" y="15" width="24" height="4" fill="#9bc5e6"/>
+                <rect x="10" y="2.5" width="14" height="2.5" rx="1" fill="#89a8c4"/>
+                <circle cx="8" cy="24" r="2" fill="#ffffff"/>
+                <circle cx="26" cy="24" r="2" fill="#ffffff"/>
+                <rect x="13" y="23" width="8" height="2" rx="1" fill="#89a8c4"/>
+                <rect x="5" y="30" width="6" height="4" rx="1.5" fill="#1d3b5c"/>
+                <rect x="23" y="30" width="6" height="4" rx="1.5" fill="#1d3b5c"/>
+                <rect x="0" y="8" width="2" height="6" rx="1" fill="#1d3b5c"/>
+                <rect x="32" y="8" width="2" height="6" rx="1" fill="#1d3b5c"/>
+              </g>
+              <rect x="128" y="148" width="82" height="5" rx="2.5" fill="#7c828a"/>
+              <rect x="152" y="156" width="58" height="4.5" rx="2.2" fill="#90969e"/>
+              <line x1="128" y1="171" x2="210" y2="171" stroke="#b9c0c8" stroke-width="1.4" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Purchased Passes Container -->
+        <div class="passes-list" id="passes-list"></div>
+      </div>
+
+      <button class="primary-green-btn" id="btn-open-buy">Buy Passes</button>
+    </section>
+
+    <!-- ==================== BUY PASSES MODAL SHEET ==================== -->
+    <div class="modal-backdrop" id="buy-modal">
+      <div class="buy-sheet">
+
+        <!-- VIEW A: Buy Passes Main -->
+        <div class="buy-view" id="buy-main-view">
+          <div class="top-bar">
+            <button class="circle-btn" id="btn-close-buy" aria-label="Close">
+              <svg viewBox="0 0 24 24">
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+              </svg>
+            </button>
+            <button class="circle-btn" id="btn-cart-main" aria-label="Cart">
+              <svg viewBox="0 0 24 24">
+                <circle cx="9" cy="20" r="1.4" fill="currentColor" stroke="none"></circle>
+                <circle cx="17" cy="20" r="1.4" fill="currentColor" stroke="none"></circle>
+                <path d="M3 4h2.5l2.2 10.5a1.5 1.5 0 0 0 1.5 1.2h8.5a1.5 1.5 0 0 0 1.45-1.15L20.5 8H6.5"></path>
+              </svg>
+              <span class="cart-badge" id="cart-badge-main">0</span>
+            </button>
+          </div>
+
+          <h1 class="page-title">Buy Passes</h1>
+
+          <!-- Agency Selector Card (tappable to open Available Agencies) -->
+          <button class="agency-card" id="btn-open-agencies">
+            <div class="agency-logo-wrap" id="buy-agency-logo"></div>
+            <div class="agency-info">
+              <div class="agency-name" id="buy-agency-name">Benton Area Transit</div>
+              <div class="agency-location" id="buy-agency-location">Benton County, OR</div>
+            </div>
+            <svg class="chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 6 15 12 9 18"></polyline>
+            </svg>
+          </button>
+
+          <!-- Origin Selector -->
+          <button class="selector-pill" id="btn-pick-origin">
+            <span class="selector-label">Origin</span>
+            <span class="selector-value-wrap">
+              <span id="selected-origin-label">Newport</span>
+              <svg class="chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 6 15 12 9 18"></polyline>
+              </svg>
+            </span>
+          </button>
+
+          <!-- Destination Selector -->
+          <button class="selector-pill" id="btn-pick-destination">
+            <span class="selector-label">Destination</span>
+            <span class="selector-value-wrap">
+              <span id="selected-destination-label">Corvallis</span>
+              <svg class="chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 6 15 12 9 18"></polyline>
+              </svg>
+            </span>
+          </button>
+
+          <!-- Pass Offer Card -->
+          <div class="purchase-card">
+            <div class="purchase-title" id="buy-pass-title">Regular Newport Corvallis Single Ride</div>
+            <div class="purchase-desc" id="buy-pass-desc">
+              Valid for a single ride on the Coast to Valley Express From Newport to Corvallis. Ticket will display for 60 minutes.
+            </div>
+            <div class="purchase-price" id="buy-pass-price">$5.00</div>
+            <button class="primary-green-btn" id="btn-buy-now">Buy Now</button>
+            <button class="add-to-cart-btn" id="btn-add-to-cart">Add To Cart</button>
+          </div>
+        </div>
+
+        <!-- VIEW B: Available Agencies -->
+        <div class="buy-view" id="buy-agencies-view">
+          <div class="top-bar">
+            <button class="circle-btn" id="btn-back-agencies" aria-label="Back">
+              <svg viewBox="0 0 24 24">
+                <polyline points="15 6 9 12 15 18"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <h1 class="page-title">Available Agencies</h1>
+
+          <div class="agencies-scroll">
+            <div class="section-label">Current Agency</div>
+            <div class="agency-list-card" id="current-agency-container"></div>
+
+            <div class="section-label">Nearby Agencies</div>
+            <div class="agency-list-card" id="nearby-agencies-container"></div>
+          </div>
+
+          <div class="search-bar-wrap">
+            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+            </svg>
+            <input type="text" class="search-input" id="agency-search-input" placeholder="Search" autocomplete="off" />
+          </div>
+        </div>
+
+        <!-- VIEW C: City / Zone Picker List -->
+        <div class="buy-view" id="buy-picker-view">
+          <div class="picker-top-bar">
+            <button class="circle-btn" id="btn-close-picker" aria-label="Back">
+              <svg viewBox="0 0 24 24">
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+              </svg>
+            </button>
+            <span class="picker-nav-title">Buy Passes</span>
+            <button class="circle-btn" id="btn-cart-picker" aria-label="Cart">
+              <svg viewBox="0 0 24 24">
+                <circle cx="9" cy="20" r="1.4" fill="currentColor" stroke="none"></circle>
+                <circle cx="17" cy="20" r="1.4" fill="currentColor" stroke="none"></circle>
+                <path d="M3 4h2.5l2.2 10.5a1.5 1.5 0 0 0 1.5 1.2h8.5a1.5 1.5 0 0 0 1.45-1.15L20.5 8H6.5"></path>
+              </svg>
+              <span class="cart-badge" id="cart-badge-picker">0</span>
+            </button>
+          </div>
+
+          <div class="picker-subheader">
+            <h2 id="picker-heading">Origin</h2>
+            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
+
+          <div class="city-list-card" id="city-list-card"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ==================== ORIGINAL TICKET VIEW ==================== -->
+    <div class="ticket-overlay" id="ticket-overlay">
+      <div class="viewport">
+        <div class="ticket-stack-back" aria-hidden="true"></div>
+        <main class="ticket-sheet">
+          <!-- Top Header -->
+          <header class="header">
+            <div class="header-text">
+              <h1 id="ticket-header-agency">Benton Area Transit</h1>
+              <p>Show operator your ticket</p>
+            </div>
+            <button class="close-btn" id="btn-close-ticket" aria-label="Close">
+              <svg viewBox="0 0 24 24" fill="none">
+                <line x1="5" y1="5" x2="19" y2="19"></line>
+                <line x1="19" y1="5" x2="5" y2="19"></line>
+              </svg>
+            </button>
+          </header>
+
+          <!-- Animated Pulsing Logo Badge -->
+          <section class="badge-container">
+            <div class="pulse-ring">
+              <div class="pulse-halo"></div>
+              <div class="pulse-blue"></div>
+              <div class="logo-circle" id="ticket-logo-circle">
+                <svg viewBox="0 0 120 76" aria-label="Agency Logo">
+                  <use href="#logo-bat"></use>
+                </svg>
+              </div>
+            </div>
+          </section>
+
+          <!-- Real-Time Ticking Clock -->
+          <div class="clock" id="live-clock">--:--:-- --</div>
+
+          <!-- Route Banner -->
+          <div class="route-pill" id="ticket-route-pill">NEW-&gt;COR</div>
+
+          <!-- Ticket Info Card -->
+          <section class="details-card">
+            <div class="ticket-title" id="ticket-title">Regular Newport Corvallis<br />Single Ride</div>
+            <div class="ticket-agency" id="ticket-agency-location">Benton County, OR</div>
+            <div class="ticket-expiry" id="expiry-text">Expires --</div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script>
+    const AGENCIES = [
+      {
+        id: "bat",
+        name: "Benton Area Transit",
+        location: "Benton County, OR",
+        logoSymbol: "#logo-bat",
+        viewBox: "0 0 120 76",
+        price: "$5.00",
+        defaultOrigin: "Newport",
+        defaultDestination: "Corvallis",
+        stops: [
+          { name: "Albany", code: "ALB" },
+          { name: "Corvallis", code: "COR" },
+          { name: "Philomath", code: "PHI" },
+          { name: "Toledo", code: "TOL" },
+          { name: "Newport", code: "NEW" },
+          { name: "Eddyville", code: "EDD" },
+          { name: "Ellmaker State Park", code: "ELL" },
+          { name: "Blodgett", code: "BLO" },
+          { name: "North Albany", code: "NAL" }
+        ],
+        makeDesc: (o, d) => `Valid for a single ride on the Coast to Valley Express From ${o} to ${d}. Ticket will display for 60 minutes.`
+      },
+      {
+        id: "loop",
+        name: "Linn-Benton Loop",
+        location: "Albany/Corvallis, OR",
+        logoSymbol: "#logo-loop",
+        viewBox: "0 0 120 96",
+        price: "$1.50",
+        defaultOrigin: "Corvallis",
+        defaultDestination: "Albany",
+        stops: [
+          { name: "Corvallis", code: "COR" },
+          { name: "Albany", code: "ALB" },
+          { name: "LBCC", code: "LBC" },
+          { name: "OSU Campus", code: "OSU" }
+        ],
+        makeDesc: (o, d) => `From ${o} To ${d} Valid for a single ride on the Linn-Benton Loop. Ticket will display for 60 minutes.`
+      },
+      {
+        id: "philomath",
+        name: "Philomath Connection",
+        location: "Philomath, OR",
+        logoSymbol: "#logo-philomath",
+        viewBox: "0 0 120 44",
+        price: "$1.00",
+        defaultOrigin: "Philomath",
+        defaultDestination: "Corvallis",
+        stops: [
+          { name: "Philomath", code: "PHI" },
+          { name: "Corvallis", code: "COR" },
+          { name: "Downtown Corvallis", code: "DTC" }
+        ],
+        makeDesc: (o, d) => `From ${o} To ${d} Valid for a single ride on Philomath Connection. Ticket will display for 60 minutes.`
+      },
+      {
+        id: "albany",
+        name: "Albany Transit System",
+        location: "Albany, OR",
+        logoSymbol: "#logo-albany",
+        viewBox: "0 0 120 84",
+        price: "$1.00",
+        defaultOrigin: "Albany Station",
+        defaultDestination: "LBCC",
+        stops: [
+          { name: "Albany Station", code: "ALB" },
+          { name: "LBCC", code: "LBC" },
+          { name: "Heritage Mall", code: "HML" },
+          { name: "North Albany", code: "NAL" }
+        ],
+        makeDesc: (o, d) => `From ${o} To ${d} Valid for a single ride on Albany Transit System. Ticket will display for 60 minutes.`
+      },
+      {
+        id: "linn",
+        name: "Linn Shuttle",
+        location: "Linn County, OR",
+        logoSymbol: "#logo-linn",
+        viewBox: "0 0 120 68",
+        price: "$1.00",
+        defaultOrigin: "Sweet Home",
+        defaultDestination: "Albany",
+        stops: [
+          { name: "Sweet Home", code: "SWH" },
+          { name: "Lebanon", code: "LEB" },
+          { name: "Albany", code: "ALB" },
+          { name: "LBCC", code: "LBC" }
+        ],
+        makeDesc: (o, d) => `From ${o} To ${d} Valid for a single ride on Linn Shuttle. Ticket will display for 60 minutes.`
+      },
+      {
+        id: "lct",
+        name: "Lincoln County Transit",
+        location: "Lincoln County, OR",
+        logoSymbol: "#logo-lct",
+        viewBox: "0 0 120 96",
+        price: "$1.00",
+        defaultOrigin: "Zone 1",
+        defaultDestination: "Zone 3",
+        stops: [
+          { name: "Zone 1", code: "Z1" },
+          { name: "Zone 2", code: "Z2" },
+          { name: "Zone 3", code: "Z3" },
+          { name: "Zone 4", code: "Z4" },
+          { name: "Zone 5", code: "Z5" },
+          { name: "Zone 6", code: "Z6" },
+          { name: "Zone 7", code: "Z7" },
+          { name: "Zone 8", code: "Z8" },
+          { name: "Zone 9", code: "Z9" }
+        ],
+        makeDesc: (o, d) => `From ${o} To ${d} Valid for a single ride. Ticket will display for 60 minutes.`
+      }
+    ];
+
+    const STORAGE_KEY = "bat_purchased_passes_v1";
+
+    let currentAgencyId = "bat";
+    let selectedOrigin = "Newport";
+    let selectedDestination = "Corvallis";
+    let activePickerMode = "origin";
+    let purchasedPasses = loadPasses();
+    let cartItems = [];
+    let clockTimer = null;
+
+    // Elements
+    const screenHome = document.getElementById("screen-home");
+    const metaThemeColor = document.getElementById("meta-theme-color");
+    const emptyStateEl = document.getElementById("empty-state");
+    let buyCloseTimer = null;
+    let ticketCloseTimer = null;
+    const passesListEl = document.getElementById("passes-list");
+
+    const buyModal = document.getElementById("buy-modal");
+    const buyMainView = document.getElementById("buy-main-view");
+    const buyAgenciesView = document.getElementById("buy-agencies-view");
+    const buyPickerView = document.getElementById("buy-picker-view");
+
+    const buyAgencyLogo = document.getElementById("buy-agency-logo");
+    const buyAgencyName = document.getElementById("buy-agency-name");
+    const buyAgencyLocation = document.getElementById("buy-agency-location");
+    const selectedOriginLabel = document.getElementById("selected-origin-label");
+    const selectedDestinationLabel = document.getElementById("selected-destination-label");
+    const buyPassTitle = document.getElementById("buy-pass-title");
+    const buyPassDesc = document.getElementById("buy-pass-desc");
+    const buyPassPrice = document.getElementById("buy-pass-price");
+
+    const currentAgencyContainer = document.getElementById("current-agency-container");
+    const nearbyAgenciesContainer = document.getElementById("nearby-agencies-container");
+    const agencySearchInput = document.getElementById("agency-search-input");
+
+    const pickerHeading = document.getElementById("picker-heading");
+    const cityListCard = document.getElementById("city-list-card");
+
+    const cartBadgeMain = document.getElementById("cart-badge-main");
+    const cartBadgePicker = document.getElementById("cart-badge-picker");
+
+    const ticketOverlay = document.getElementById("ticket-overlay");
+    const ticketHeaderAgency = document.getElementById("ticket-header-agency");
+    const ticketLogoCircle = document.getElementById("ticket-logo-circle");
+    const clockEl = document.getElementById("live-clock");
+    const routePillEl = document.getElementById("ticket-route-pill");
+    const ticketTitleEl = document.getElementById("ticket-title");
+    const ticketAgencyLocation = document.getElementById("ticket-agency-location");
+    const expiryEl = document.getElementById("expiry-text");
+    const toastEl = document.getElementById("toast");
+
+    function getAgencyById(id) {
+      return AGENCIES.find(a => a.id === id) || AGENCIES[0];
+    }
+
+    function logoSvgHtml(agency) {
+      return `<svg viewBox="${agency.viewBox}" aria-label="${agency.name} Logo"><use href="${agency.logoSymbol}"></use></svg>`;
+    }
+
+    function loadPasses() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function savePasses() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(purchasedPasses));
+      } catch (e) {}
+    }
+
+    function getStopCode(agency, stopName) {
+      const match = agency.stops.find(s => s.name === stopName);
+      return match ? match.code : stopName.slice(0, 3).toUpperCase();
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 1800);
+    }
+
+    function updateCartBadges() {
+      const count = cartItems.length;
+      [cartBadgeMain, cartBadgePicker].forEach(badge => {
+        badge.textContent = count;
+        badge.classList.toggle("visible", count > 0);
+      });
+    }
+
+    function showBuySubView(viewName) {
+      buyMainView.classList.toggle("pushed-left", viewName !== "main");
+      buyAgenciesView.classList.toggle("active", viewName === "agencies");
+      buyPickerView.classList.toggle("active", viewName === "picker");
+    }
+
+    function updateBuySummary() {
+      const agency = getAgencyById(currentAgencyId);
+      buyAgencyLogo.innerHTML = logoSvgHtml(agency);
+      buyAgencyName.textContent = agency.name;
+      buyAgencyLocation.textContent = agency.location;
+      selectedOriginLabel.textContent = selectedOrigin;
+      selectedDestinationLabel.textContent = selectedDestination;
+      buyPassTitle.textContent = `Regular ${selectedOrigin} ${selectedDestination} Single Ride`;
+      buyPassDesc.textContent = agency.makeDesc(selectedOrigin, selectedDestination);
+      buyPassPrice.textContent = agency.price;
+    }
+
+    function selectAgency(agencyId) {
+      const agency = getAgencyById(agencyId);
+      currentAgencyId = agency.id;
+      selectedOrigin = agency.defaultOrigin;
+      selectedDestination = agency.defaultDestination;
+      updateBuySummary();
+      showBuySubView("main");
+    }
+
+    function renderAvailableAgencies(filterText = "") {
+      const current = getAgencyById(currentAgencyId);
+      currentAgencyContainer.innerHTML = "";
+      const curRow = document.createElement("button");
+      curRow.className = "agency-list-row";
+      curRow.innerHTML = `
+        <div class="agency-row-logo">${logoSvgHtml(current)}</div>
+        <div>
+          <div class="agency-row-title">${current.name}</div>
+          <div class="agency-row-sub">${current.location}</div>
+        </div>
+      `;
+      curRow.addEventListener("click", () => showBuySubView("main"));
+      currentAgencyContainer.appendChild(curRow);
+
+      const q = filterText.trim().toLowerCase();
+      nearbyAgenciesContainer.innerHTML = "";
+      AGENCIES.filter(a => !q || a.name.toLowerCase().includes(q) || a.location.toLowerCase().includes(q))
+        .forEach(agency => {
+          const row = document.createElement("button");
+          row.className = "agency-list-row";
+          row.innerHTML = `
+            <div class="agency-row-logo">${logoSvgHtml(agency)}</div>
+            <div>
+              <div class="agency-row-title">${agency.name}</div>
+              <div class="agency-row-sub">${agency.location}</div>
+            </div>
+          `;
+          row.addEventListener("click", () => selectAgency(agency.id));
+          nearbyAgenciesContainer.appendChild(row);
+        });
+    }
+
+    function renderHomePasses() {
+      passesListEl.innerHTML = "";
+      if (purchasedPasses.length === 0) {
+        emptyStateEl.style.display = "flex";
+        passesListEl.classList.remove("has-passes");
+        return;
+      }
+
+      emptyStateEl.style.display = "none";
+      passesListEl.classList.add("has-passes");
+
+      purchasedPasses.forEach((pass) => {
+        const agency = getAgencyById(pass.agencyId || "bat");
+        const card = document.createElement("div");
+        card.className = "pass-card";
+        card.innerHTML = `
+          <div class="pass-card-logo">
+            ${logoSvgHtml(agency)}
+          </div>
+          <div class="pass-card-info">
+            <div class="pass-card-title">Regular ${pass.origin} ${pass.destination} Single Ride</div>
+            <div class="pass-card-sub">${agency.location}</div>
+            <span class="pass-card-pill">Tap to use</span>
+          </div>
+          <svg class="pass-card-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 6 15 12 9 18"></polyline>
+          </svg>
+        `;
+        card.addEventListener("click", () => openTicket(pass));
+        passesListEl.appendChild(card);
+      });
+    }
+
+    function openBuyModal() {
+      clearTimeout(buyCloseTimer);
+      updateBuySummary();
+      showBuySubView("main");
+      requestAnimationFrame(() => {
+        screenHome.classList.add("pushed-back");
+        buyModal.classList.add("open");
+        metaThemeColor.setAttribute("content", "#adadb1");
+      });
+    }
+
+    function closeBuyModal() {
+      screenHome.classList.remove("pushed-back");
+      buyModal.classList.remove("open");
+      metaThemeColor.setAttribute("content", "#f2f2f7");
+      clearTimeout(buyCloseTimer);
+      buyCloseTimer = setTimeout(() => {
+        if (!buyModal.classList.contains("open")) {
+          showBuySubView("main");
+        }
+      }, 520);
+    }
+
+    function openCityPicker(mode) {
+      activePickerMode = mode;
+      const agency = getAgencyById(currentAgencyId);
+      const isOrigin = mode === "origin";
+      pickerHeading.textContent = isOrigin ? "Origin" : "Destination";
+      const prefix = isOrigin ? "From" : "To";
+
+      cityListCard.innerHTML = "";
+      agency.stops.forEach(stop => {
+        const row = document.createElement("button");
+        row.className = "city-row";
+        row.innerHTML = `
+          <div class="city-name">${stop.name}</div>
+          <div class="city-sub">${prefix} ${stop.name}</div>
+        `;
+        row.addEventListener("click", () => {
+          if (isOrigin) {
+            selectedOrigin = stop.name;
+          } else {
+            selectedDestination = stop.name;
+          }
+          updateBuySummary();
+          showBuySubView("main");
+        });
+        cityListCard.appendChild(row);
+      });
+
+      cityListCard.scrollTop = 0;
+      requestAnimationFrame(() => {
+        showBuySubView("picker");
+      });
+    }
+
+    function formatTimeWithSeconds(date) {
+      let hours = date.getHours();
+      const minutes = String(date.getMinutes()).padStart(2, "0");
+      const seconds = String(date.getSeconds()).padStart(2, "0");
+      const ampm = hours >= 12 ? "PM" : "AM";
+      hours = hours % 12 || 12;
+      return `${hours}:${minutes}:${seconds} ${ampm}`;
+    }
+
+    function formatExpiry(date) {
+      const month = date.toLocaleString("en-US", { month: "short" });
+      const day = date.getDate();
+      const year = date.getFullYear();
+      let hours = date.getHours();
+      const minutes = String(date.getMinutes()).padStart(2, "0");
+      const ampm = hours >= 12 ? "PM" : "AM";
+      hours = hours % 12 || 12;
+      return `Expires ${month} ${day}, ${year} at ${hours}:${minutes} ${ampm}`;
+    }
+
+    function startClock() {
+      stopClock();
+      function tick() {
+        const now = new Date();
+        clockEl.textContent = formatTimeWithSeconds(now);
+        const delay = 1000 - now.getMilliseconds();
+        clockTimer = setTimeout(tick, delay);
+      }
+      tick();
+    }
+
+    function stopClock() {
+      if (clockTimer) {
+        clearTimeout(clockTimer);
+        clockTimer = null;
+      }
+    }
+
+    function openTicket(pass) {
+      const agency = getAgencyById(pass.agencyId || "bat");
+      const originCode = getStopCode(agency, pass.origin);
+      const destCode = getStopCode(agency, pass.destination);
+
+      ticketHeaderAgency.textContent = agency.name;
+      ticketLogoCircle.innerHTML = logoSvgHtml(agency);
+      routePillEl.textContent = `${originCode}->${destCode}`;
+      ticketTitleEl.innerHTML = `Regular ${pass.origin} ${pass.destination}<br />Single Ride`;
+      ticketAgencyLocation.textContent = agency.location;
+
+      const expiryDate = new Date(Date.now() + 60 * 60 * 1000);
+      expiryEl.textContent = formatExpiry(expiryDate);
+
+      clearTimeout(ticketCloseTimer);
+      document.documentElement.classList.add("ticket-mode");
+      document.body.classList.add("ticket-mode");
+      startClock();
+      requestAnimationFrame(() => {
+        screenHome.classList.add("pushed-back");
+        ticketOverlay.classList.add("open");
+        metaThemeColor.setAttribute("content", "#000000");
+      });
+    }
+
+    function closeTicket() {
+      screenHome.classList.remove("pushed-back");
+      ticketOverlay.classList.remove("open");
+      metaThemeColor.setAttribute("content", "#f2f2f7");
+      clearTimeout(ticketCloseTimer);
+      ticketCloseTimer = setTimeout(() => {
+        stopClock();
+        document.documentElement.classList.remove("ticket-mode");
+        document.body.classList.remove("ticket-mode");
+      }, 520);
+    }
+
+    // Event Listeners
+    document.getElementById("btn-open-buy").addEventListener("click", openBuyModal);
+    document.getElementById("btn-close-buy").addEventListener("click", closeBuyModal);
+
+    document.getElementById("btn-open-agencies").addEventListener("click", () => {
+      agencySearchInput.value = "";
+      renderAvailableAgencies("");
+      requestAnimationFrame(() => {
+        showBuySubView("agencies");
+      });
+    });
+
+    document.getElementById("btn-back-agencies").addEventListener("click", () => {
+      showBuySubView("main");
+    });
+
+    agencySearchInput.addEventListener("input", (e) => {
+      renderAvailableAgencies(e.target.value);
+    });
+
+    document.getElementById("btn-pick-origin").addEventListener("click", () => openCityPicker("origin"));
+    document.getElementById("btn-pick-destination").addEventListener("click", () => openCityPicker("destination"));
+
+    document.getElementById("btn-close-picker").addEventListener("click", () => {
+      showBuySubView("main");
+    });
+
+    document.getElementById("btn-buy-now").addEventListener("click", () => {
+      const newPass = {
+        id: Date.now(),
+        agencyId: currentAgencyId,
+        origin: selectedOrigin,
+        destination: selectedDestination
+      };
+      purchasedPasses.unshift(newPass);
+      savePasses();
+      renderHomePasses();
+      closeBuyModal();
+    });
+
+    document.getElementById("btn-add-to-cart").addEventListener("click", () => {
+      cartItems.push({
+        agencyId: currentAgencyId,
+        origin: selectedOrigin,
+        destination: selectedDestination
+      });
+      updateCartBadges();
+      showToast("Added to cart");
+    });
+
+    function checkoutCart() {
+      if (cartItems.length === 0) {
+        showToast("Your cart is empty");
+        return;
+      }
+      cartItems.forEach((item, idx) => {
+        purchasedPasses.unshift({
+          id: Date.now() + idx,
+          agencyId: item.agencyId,
+          origin: item.origin,
+          destination: item.destination
+        });
+      });
+      cartItems = [];
+      updateCartBadges();
+      savePasses();
+      renderHomePasses();
+      closeBuyModal();
+      showToast("Passes added to My Passes");
+    }
+
+    document.getElementById("btn-cart-main").addEventListener("click", checkoutCart);
+    document.getElementById("btn-cart-picker").addEventListener("click", checkoutCart);
+
+    document.getElementById("btn-close-ticket").addEventListener("click", closeTicket);
+
+    document.getElementById("btn-refresh").addEventListener("click", () => {
+      renderHomePasses();
+      showToast("Passes updated");
+    });
+
+    document.getElementById("btn-profile").addEventListener("click", () => {
+      if (purchasedPasses.length === 0) {
+        showToast("My Passes");
+        return;
+      }
+      if (confirm("Clear all passes from My Passes?")) {
+        purchasedPasses = [];
+        savePasses();
+        renderHomePasses();
+      }
+    });
+
+    // Initial render
+    updateBuySummary();
+    renderHomePasses();
+  </script>
+</body>
+</html>
