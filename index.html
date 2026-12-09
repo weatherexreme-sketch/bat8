@@ -1567,8 +1567,16 @@
     }
 
     function getStopCode(agency, stopName) {
-      const match = agency.stops.find(s => s.name === stopName);
-      return match ? match.code : stopName.slice(0, 3).toUpperCase();
+  const match = agency.stops.find(s => s.name === stopName);
+
+  if (match) return match.code;
+
+  if (stopName === "Albany" || stopName === "Albany Station") {
+    return "ALY";
+  }
+
+  return stopName.slice(0, 3).toUpperCase();
+}
     }
 
     function showToast(msg) {
